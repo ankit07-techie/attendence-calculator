@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Subject Attendance Tracker</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .card {
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1), 0 5px 15px -5px rgba(0, 0, 0, 0.04);
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="flex items-start justify-center p-4 sm:p-8 min-h-screen">
+
+    <div id="calculator-card" class="card w-full max-w-4xl bg-white rounded-2xl p-6 sm:p-10 transition-shadow duration-300 my-8">
+        <h1 class="text-4xl font-extrabold text-gray-900 mb-2 text-center">Multi-Subject Attendance</h1>
+        <p class="text-gray-500 mb-8 text-center">Comprehensive tracking for all your courses.</p>
+
+        <!-- START: NEW SIMPLE CALCULATOR (Based on User Image) -->
+        <div id="simple-calculator-card" class="mb-10 p-6 bg-white rounded-2xl border border-gray-300 shadow-xl">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2">Quick 75% Single-Course Check</h2>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-4">
+                <div>
+                    <label for="simple-minPercentage" class="block text-sm font-bold text-gray-700">Minimum Required Percentage (%)</label>
+                    <input type="number" id="simple-minPercentage" value="75" min="1" max="100" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-3 border focus:ring-indigo-500 focus:border-indigo-500 text-lg font-semibold" oninput="calculateSimpleAttendance()">
+                </div>
+                <div>
+                    <label for="simple-total-classes" class="block text-sm font-bold text-gray-700">Total Classes Held So Far</label>
+                    <input type="number" id="simple-total-classes" min="0" value="" placeholder="e.g., 40" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-3 border focus:ring-indigo-500 focus:border-indigo-500 text-lg font-semibold" oninput="calculateSimpleAttendance()">
+                </div>
+                <div>
+                    <label for="simple-attended-classes" class="block text-sm font-bold text-gray-700">Classes You Have Attended</label>
+                    <input type="number" id="simple-attended-classes" min="0" value="" placeholder="e.g., 32" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-3 border focus:ring-indigo-500 focus:border-indigo-500 text-lg font-semibold" oninput="calculateSimpleAttendance()">
+                </div>
+            </div>
+            
+            <!-- Simple Result Display -->
+            <div id="simple-result" class="mt-6 p-4 rounded-lg font-semibold text-center bg-gray-100 text-gray-700 border border-gray-200">
+                Please enter your class data above to see your attendance status.
+            </div>
+        </div>
+        <!-- END: NEW SIMPLE CALCULATOR -->
+
+
+        <!-- Global Settings and Summary (EXISTING CONTENT BELOW) -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8 p-4 bg-indigo-50 rounded-xl border border-indigo-200">
+            
+            <!-- Overall Attendance Display (Targets 75%) -->
+            <div class="col-span-1">
+                <p class="block text-sm font-bold text-gray-700">Overall Attendance</p>
+                <div class="mt-1 block w-full rounded-lg shadow-sm p-3 text-lg font-bold text-gray-800 text-center border border-gray-300 transition duration-300" id="overall-percentage-display">
+                    --
+                </div>
+                <p class="text-xs text-center mt-1 text-gray-500 font-medium">(Target 75%)</p>
+            </div>
+            
+            <!-- Minimum Required Percentage Input -->
+            <div class="col-span-1">
+                <label for="minPercentage" class="block text-sm font-bold text-indigo-700">Minimum Required (%)</label>
+                <input type="number" id="minPercentage" value="65" min="1" max="100" class="mt-1 block w-full rounded-lg border-indigo-300 shadow-sm p-3 border focus:ring-indigo-500 focus:border-indigo-500 text-lg font-semibold" oninput="calculateAllAttendance()">
+            </div>
+            
+            <!-- Overall Summary Display -->
+            <div id="overall-summary" class="col-span-2 flex items-center justify-around text-center">
+                <div class="text-gray-600">
+                    <p class="text-2xl font-bold text-green-600" id="safe-count">0</p>
+                    <p class="text-xs font-semibold uppercase">Subjects Safe</p>
+                </div>
+                <div class="text-gray-600">
+                    <p class="text-2xl font-bold text-yellow-600" id="warning-count">0</p>
+                    <p class="text-xs font-semibold uppercase">Subjects Near Miss</p>
+                </div>
+                <div class="text-gray-600">
+                    <p class="text-2xl font-bold text-red-600" id="critical-count">0</p>
+                    <p class="text-xs font-semibold uppercase">Subjects Critical</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Strategy Section (Powered by Gemini API) -->
+        <div class="mb-8 p-6 bg-white rounded-2xl border border-gray-200 shadow-xl">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 flex items-center justify-center sm:justify-start">
+                Academic Planning Assistant <span class="ml-3 text-pink-600 text-3xl">✨</span>
+            </h2>
+            <button id="strategy-button" onclick="generateStrategy()" class="w-full bg-pink-600 hover:bg-pink-700 text-white font-semibold py-3 px-4 rounded-xl transition duration-150 shadow-lg flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M5 4a1 1 0 011-1h8a1 1 0 011 1v1h-1v-1H6v1H5V4zm0 3h10v1H5V7zm0 3h10v1H5v-1zm0 3h10v1H5v-1z"/>
+                    <path fill-rule="evenodd" d="M3 5a2 2 0 012-2h10a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V5zm2-1v10h10V4H5z" clip-rule="evenodd"/>
+                </svg>
+                Generate Personalized Attendance Strategy
+            </button>
+            <div id="strategy-output" class="mt-4 p-4 text-gray-700 bg-gray-50 rounded-lg border border-gray-200 min-h-[50px] flex items-center justify-center text-center">
+                Click the button above to get a tailored plan based on your current attendance status.
+            </div>
+        </div>
+
+        <!-- Subject Input Area -->
+        <h2 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2">Individual Subject Status</h2>
+        <div id="subjects-container" class="space-y-6">
+            <!-- Subject blocks will be inserted here by JavaScript -->
+        </div>
+        
+    </div>
+
+    <script>
+        // Define the specific subject names
+        const SUBJECT_NAMES = [
+            'e-chem', 
+            'e-chem-lab', 
+            'e-math', 
+            'Communication Skill', 
+            'Communication Skill Lab', 
+            'CPLT', 
+            'CPLT Lab', 
+            'Digital Literacy', 
+            'EDP', 
+            'AutoCAD'
+        ];
+        
+        const NUM_SUBJECTS = SUBJECT_NAMES.length; // Now automatically 10
+        
+        // Global variable to store the calculated status for the LLM
+        let attendanceDataSummary = [];
+
+        // Constants for API key and URL
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+        // --- Utility Functions ---
+
+        /**
+         * Utility function for exponential backoff on API calls.
+         */
+        async function fetchWithRetry(url, options, maxRetries = 5) {
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        if (response.status === 429 && i < maxRetries - 1) {
+                            // Rate limit hit, wait for exponential backoff
+                            const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            continue; // Retry
+                        }
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return response;
+                } catch (error) {
+                    if (i === maxRetries - 1) {
+                        console.error('Fetch failed after all retries:', error);
+                        throw error;
+                    }
+                    // Wait for exponential backoff before the next retry
+                    const delay = Math.pow(2, i) * 1000 + Math.random() * 1000;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+        }
+        
+        /**
+         * Calculates attendance for the new simple single-subject calculator.
+         */
+        function calculateSimpleAttendance() {
+            const P_min_percent = parseFloat(document.getElementById('simple-minPercentage').value) || 75;
+            const T = parseInt(document.getElementById('simple-total-classes').value) || 0;
+            const A = parseInt(document.getElementById('simple-attended-classes').value) || 0;
+            const resultDiv = document.getElementById('simple-result');
+            
+            resultDiv.className = 'mt-6 p-4 rounded-lg font-semibold text-center border transition duration-300';
+            
+            if (T <= 0 || A < 0 || A > T) {
+                resultDiv.innerHTML = `Please enter valid class numbers (Attended ≤ Total).`;
+                resultDiv.classList.add('bg-gray-100', 'text-gray-700', 'border-gray-200');
+                return;
+            }
+
+            const P_min = P_min_percent / 100;
+            const P_current = (A / T) * 100;
+            const P_current_display = P_current.toFixed(2);
+            
+            let advice = "";
+
+            if (P_current >= P_min_percent) {
+                // Safe
+                // N_miss = (Classes Attended - (Min% * Total Classes)) / Min%
+                const N_miss = Math.floor((A - P_min * T) / P_min);
+                advice = `🎉 Your current attendance is **${P_current_display}%**. You can safely miss **${N_miss}** more class${N_miss !== 1 ? 'es' : ''} and still maintain ${P_min_percent}%.`;
+                resultDiv.classList.add('bg-green-100', 'text-green-700', 'border-green-300');
+            } else {
+                // Critical
+                // N_attend = (Min% * Total - Attended) / (1 - Min%)
+                const requiredNumerator = (P_min * T) - A;
+                const requiredDenominator = 1 - P_min;
+                const N_attend = Math.ceil(requiredNumerator / requiredDenominator);
+                
+                advice = `🚨 Your current attendance is **${P_current_display}%**. You must **ATTEND** the next **${N_attend}** consecutive classes to reach the ${P_min_percent}% minimum.`;
+                resultDiv.classList.add('bg-red-100', 'text-red-700', 'border-red-300');
+            }
+            
+            resultDiv.innerHTML = advice;
+        }
+
+
+        // --- Core Application Logic ---
+
+        /**
+         * Renders the input fields and result blocks for all 10 subjects using the defined names.
+         */
+        function renderSubjects() {
+            const container = document.getElementById('subjects-container');
+            let html = '';
+            for (let i = 0; i < NUM_SUBJECTS; i++) {
+                const subjectIndex = i + 1; // 1-based index for IDs
+                const subjectName = SUBJECT_NAMES[i];
+                html += `
+                <div id="subject-${subjectIndex}-block" class="p-5 border border-gray-200 rounded-xl bg-gray-50 hover:shadow-lg transition duration-200">
+                    <h3 class="font-extrabold text-xl text-gray-700 mb-4">${subjectName}</h3>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="flex-1">
+                            <label for="total-classes-${subjectIndex}" class="block text-xs font-medium text-gray-500">Total Held</label>
+                            <input type="number" id="total-classes-${subjectIndex}" min="0" value="" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-2 border focus:ring-indigo-500 focus:border-indigo-500 text-base" oninput="calculateAllAttendance()">
+                        </div>
+                        <div class="flex-1">
+                            <label for="attended-classes-${subjectIndex}" class="block text-xs font-medium text-gray-500">Attended</label>
+                            <input type="number" id="attended-classes-${subjectIndex}" min="0" value="" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm p-2 border focus:ring-indigo-500 focus:border-indigo-500 text-base" oninput="calculateAllAttendance()">
+                        </div>
+                    </div>
+
+                    <!-- Result Display Area -->
+                    <div id="result-${subjectIndex}" class="mt-4 p-3 rounded-lg text-sm font-semibold transition duration-150 border border-gray-300 bg-white">
+                        <p class="text-gray-500">Awaiting data...</p>
+                    </div>
+                </div>
+                `;
+            }
+            container.innerHTML = html;
+        }
+
+
+        /**
+         * Calculates attendance for all subjects, updates the overall summary, and populates the global summary array.
+         */
+        function calculateAllAttendance() {
+            const P_min_percent = parseFloat(document.getElementById('minPercentage').value) || 65;
+            const P_min = P_min_percent / 100;
+
+            let safeCount = 0;
+            let warningCount = 0;
+            let criticalCount = 0;
+            
+            // Overall Accumulators
+            let totalClassesHeldOverall = 0;
+            let totalClassesAttendedOverall = 0;
+            
+            // Clear and reset the global summary array
+            attendanceDataSummary = [];
+
+            for (let i = 0; i < NUM_SUBJECTS; i++) {
+                const subjectIndex = i + 1; // 1-based index for HTML element IDs
+                const subjectName = SUBJECT_NAMES[i]; // Get the subject name
+                
+                const totalInput = document.getElementById(`total-classes-${subjectIndex}`);
+                const attendedInput = document.getElementById(`attended-classes-${subjectIndex}`);
+                const resultDiv = document.getElementById(`result-${subjectIndex}`);
+                const subjectBlock = document.getElementById(`subject-${subjectIndex}-block`);
+
+                const T = parseInt(totalInput.value) || 0;
+                const A = parseInt(attendedInput.value) || 0;
+                
+                // Clear previous classes
+                resultDiv.className = 'mt-4 p-3 rounded-lg text-sm font-semibold transition duration-150 border bg-white';
+                subjectBlock.classList.remove('border-green-400', 'border-yellow-400', 'border-red-400', 'border-2');
+                
+                let subjectStatus = null;
+                
+                // 1. Input Validation
+                if (T <= 0 || A < 0 || A > T) {
+                    resultDiv.innerHTML = `<p class="text-gray-500">Enter valid class numbers (Attended ≤ Total) for ${subjectName}.</p>`;
+                    continue;
+                }
+                
+                // Accumulate for Overall Calculation
+                totalClassesHeldOverall += T;
+                totalClassesAttendedOverall += A;
+                
+                // Add a stronger border for visual emphasis on calculated subjects
+                subjectBlock.classList.add('border-2');
+
+                // 2. Calculate Current Percentage
+                const P_current = (A / T) * 100;
+                const P_current_display = P_current.toFixed(2);
+
+                let advice = "";
+                
+                // --- Attendance Logic ---
+                if (P_current >= P_min_percent) {
+                    // Status is SAFE/WARNING
+                    
+                    // Calculate Max Classes Missed (N_miss)
+                    const N_miss = Math.floor((A - P_min * T) / P_min);
+
+                    // Check if safe, but very close (within 5 classes of miss threshold)
+                    if (N_miss <= 5 && P_current < P_min_percent + 2) { 
+                        // Warning: Barely safe
+                        warningCount++;
+                        subjectBlock.classList.add('border-yellow-400');
+                        advice = `Attendance: <span class="text-yellow-600">${P_current_display}%</span>. You can miss **${N_miss}** more class${N_miss !== 1 ? 'es' : ''}. Be careful!`;
+                        resultDiv.classList.add('bg-yellow-100', 'border-yellow-300');
+                        subjectStatus = {
+                            name: subjectName,
+                            status: 'Warning (Barely Safe)',
+                            currentAttendance: P_current_display + '%',
+                            classesToMaintain: N_miss,
+                            action: `Can miss ${N_miss} more classes.`,
+                            priority: 2
+                        };
+                    } else {
+                        // Safe
+                        safeCount++;
+                        subjectBlock.classList.add('border-green-400');
+                        advice = `Attendance: <span class="text-green-600">${P_current_display}%</span>. You can safely miss **${N_miss}** more class${N_miss !== 1 ? 'es' : ''}.`;
+                        resultDiv.classList.add('bg-green-100', 'border-green-300');
+                        subjectStatus = {
+                            name: subjectName,
+                            status: 'Safe',
+                            currentAttendance: P_current_display + '%',
+                            classesToMaintain: N_miss,
+                            action: `Can safely miss ${N_miss} more classes.`,
+                            priority: 1
+                        };
+                    }
+
+                } else {
+                    // Status is CRITICAL (Below the threshold)
+                    
+                    // Calculate Classes to Attend (N_attend)
+                    const requiredNumerator = (P_min * T) - A;
+                    const requiredDenominator = 1 - P_min;
+                    const N_attend = Math.ceil(requiredNumerator / requiredDenominator);
+                    
+                    criticalCount++;
+                    subjectBlock.classList.add('border-red-400');
+                    advice = `Attendance: <span class="text-red-600">${P_current_display}%</span>. 🚨 You must **ATTEND** the next **${N_attend}** consecutive classes to reach ${P_min_percent}%.`;
+                    resultDiv.classList.add('bg-red-100', 'border-red-300');
+                    subjectStatus = {
+                        name: subjectName,
+                        status: 'Critical (Below Minimum)',
+                        currentAttendance: P_current_display + '%',
+                        classesToAttend: N_attend,
+                        action: `Must attend ${N_attend} classes consecutively to recover.`,
+                        priority: 3
+                    };
+                }
+                
+                // Update subject result block
+                resultDiv.innerHTML = advice;
+                
+                // Add valid subject status to the summary array
+                if (subjectStatus) {
+                    attendanceDataSummary.push(subjectStatus);
+                }
+            }
+
+            // 3. Update Overall Summary
+            document.getElementById('safe-count').textContent = safeCount;
+            document.getElementById('warning-count').textContent = warningCount;
+            document.getElementById('critical-count').textContent = criticalCount;
+            
+            // 4. Update Overall Percentage Display
+            const overallDisplay = document.getElementById('overall-percentage-display');
+            // Remove all existing status classes
+            overallDisplay.classList.remove('text-green-600', 'bg-green-50', 'text-yellow-600', 'bg-yellow-50', 'text-red-600', 'bg-red-50', 'text-gray-800', 'bg-white');
+
+            if (totalClassesHeldOverall > 0) {
+                const overallPercentage = (totalClassesAttendedOverall / totalClassesHeldOverall) * 100;
+                const overallPercentageDisplay = overallPercentage.toFixed(2) + '%';
+                
+                // Color code the overall percentage based on the 75% target
+                if (overallPercentage >= 75) {
+                    overallDisplay.classList.add('text-green-600', 'bg-green-50');
+                } else if (overallPercentage >= 65) {
+                    overallDisplay.classList.add('text-yellow-600', 'bg-yellow-50');
+                } else {
+                    overallDisplay.classList.add('text-red-600', 'bg-red-50');
+                }
+                
+                overallDisplay.textContent = overallPercentageDisplay;
+            } else {
+                overallDisplay.textContent = '--';
+                overallDisplay.classList.add('text-gray-800', 'bg-white');
+            }
+        }
+
+        /**
+         * Uses the Gemini API to generate an academic strategy based on the current attendance data.
+         */
+        async function generateStrategy() {
+            const strategyButton = document.getElementById('strategy-button');
+            const strategyOutput = document.getElementById('strategy-output');
+            
+            if (attendanceDataSummary.length === 0) {
+                strategyOutput.innerHTML = `<p class="text-red-500 font-semibold">Please enter valid class numbers for at least one subject first!</p>`;
+                return;
+            }
+
+            // Set loading state
+            strategyButton.disabled = true;
+            strategyButton.classList.remove('bg-pink-600', 'hover:bg-pink-700');
+            strategyButton.classList.add('bg-gray-400');
+            strategyOutput.innerHTML = `
+                <div class="flex items-center space-x-2 text-indigo-600 font-semibold">
+                    <svg class="animate-spin h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span>Analyzing data and generating strategy...</span>
+                </div>`;
+            
+            try {
+                const minPercent = document.getElementById('minPercentage').value;
+                // Stringify the summary data for the prompt
+                const subjectDetails = JSON.stringify(attendanceDataSummary, null, 2);
+
+                const systemPrompt = `You are a highly effective and motivational academic advisor. Your task is to analyze a student's current attendance data across multiple subjects and provide a concise, actionable 3-point strategy to manage their attendance and overall academic focus. Focus on the most critical and warning subjects first. The tone should be encouraging and direct.`;
+                
+                const userQuery = `The minimum required attendance is ${minPercent}%. Here is the JSON data of the current attendance status for all subjects:\n\n${subjectDetails}\n\nBased on this, provide a concrete, 3-point plan. Format the response clearly using markdown lists.`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: userQuery }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    tools: [{ "google_search": {} }] 
+                };
+
+                const response = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                const generatedText = result.candidates?.[0]?.content?.parts?.[0]?.text || "Failed to generate strategy. Please try again.";
+
+                // Simple conversion of markdown list to HTML for display
+                const htmlContent = generatedText.split('\n').map(line => {
+                    if (line.startsWith('*')) {
+                        return `<li class="mb-2 pl-4 text-left font-normal">${line.substring(1).trim()}</li>`;
+                    } else if (line.trim() === '') {
+                        return '';
+                    } else {
+                        return `<p class="mb-2 text-left font-semibold">${line}</p>`;
+                    }
+                }).join('');
+
+                strategyOutput.innerHTML = `<ul class="list-disc list-inside space-y-2 text-left">${htmlContent}</ul>`;
+
+            } catch (error) {
+                console.error("Gemini API Error:", error);
+                strategyOutput.innerHTML = `<p class="text-red-500 font-semibold">An error occurred while generating the strategy. Please ensure your inputs are valid and try again.</p>`;
+            } finally {
+                // Reset button state
+                strategyButton.disabled = false;
+                strategyButton.classList.remove('bg-gray-400');
+                strategyButton.classList.add('bg-pink-600', 'hover:bg-pink-700');
+            }
+        }
+
+        // Initialize application
+        window.onload = function() {
+            renderSubjects();
+            calculateAllAttendance(); // Multi-subject calculation
+            calculateSimpleAttendance(); // NEW: Initial simple calculation
+        };
+
+    </script>
+</body>
+</html>
