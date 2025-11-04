@@ -197,7 +197,7 @@
                 // Safe
                 // N_miss = (Classes Attended - (Min% * Total Classes)) / Min%
                 const N_miss = Math.floor((A - P_min * T) / P_min);
-                advice = `🎉 Your current attendance is **${P_current_display}%**. You can safely miss **${N_miss}** more class${N_miss !== 1 ? 'es' : ''} and still maintain ${P_min_percent}%.`;
+                advice = `🎉 Your current attendance is **${P_current_display}%** (Target ${P_min_percent}%). You can safely miss **${N_miss}** more class${N_miss !== 1 ? 'es' : ''}.`;
                 resultDiv.classList.add('bg-green-100', 'text-green-700', 'border-green-300');
             } else {
                 // Critical
@@ -206,7 +206,7 @@
                 const requiredDenominator = 1 - P_min;
                 const N_attend = Math.ceil(requiredNumerator / requiredDenominator);
                 
-                advice = `🚨 Your current attendance is **${P_current_display}%**. You must **ATTEND** the next **${N_attend}** consecutive classes to reach the ${P_min_percent}% minimum.`;
+                advice = `🚨 Your current attendance is **${P_current_display}%** (Target ${P_min_percent}%). You must **ATTEND** the next **${N_attend}** consecutive classes to reach the minimum.`;
                 resultDiv.classList.add('bg-red-100', 'text-red-700', 'border-red-300');
             }
             
@@ -452,7 +452,18 @@
                 });
 
                 const result = await response.json();
-                const generatedText = result.candidates?.[0]?.content?.parts?.[0]?.text || "Failed to generate strategy. Please try again.";
+                
+                // --- NEW ROBUST ERROR CHECKING ---
+                console.log("Gemini API Response:", result);
+
+                const candidate = result.candidates?.[0];
+                if (candidate && candidate.finishReason === 'SAFETY') {
+                    strategyOutput.innerHTML = `<p class="text-orange-500 font-semibold">The strategy could not be generated due to a safety policy violation. Please check the attendance data for any unusual values.</p>`;
+                    return; 
+                }
+                // --- END NEW CHECK ---
+                
+                const generatedText = candidate?.content?.parts?.[0]?.text || "Failed to generate strategy. The model returned an empty response.";
 
                 // Simple conversion of markdown list to HTML for display
                 const htmlContent = generatedText.split('\n').map(line => {
@@ -469,9 +480,10 @@
 
             } catch (error) {
                 console.error("Gemini API Error:", error);
-                strategyOutput.innerHTML = `<p class="text-red-500 font-semibold">An error occurred while generating the strategy. Please ensure your inputs are valid and try again.</p>`;
+                // Providing better error feedback to the user
+                strategyOutput.innerHTML = `<p class="text-red-500 font-semibold">An API error occurred while generating the strategy. Please ensure you have entered valid numbers and try again.</p>`;
             } finally {
-                // Reset button state
+                // Ensure button is always reset
                 strategyButton.disabled = false;
                 strategyButton.classList.remove('bg-gray-400');
                 strategyButton.classList.add('bg-pink-600', 'hover:bg-pink-700');
